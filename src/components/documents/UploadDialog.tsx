@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useRef, useState } from "react";
@@ -8,7 +7,10 @@ import {
   FileText,
   CheckCircle2,
   AlertCircle,
+  Loader2,
 } from "lucide-react";
+
+import { useUploadDocumentMutation } from "../../store/api/documentApi"
 
 interface UploadDialogProps {
   open: boolean;
@@ -20,8 +22,13 @@ export default function UploadDialog({
   onClose,
 }: UploadDialogProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  const [uploadDocument, { isLoading }] =
+    useUploadDocumentMutation();
 
   if (!open) return null;
 
@@ -32,6 +39,9 @@ export default function UploadDialog({
 
     if (!selectedFile) return;
 
+    setError("");
+    setSuccess("");
+
     if (
       selectedFile.type !== "application/pdf" &&
       !selectedFile.name.toLowerCase().endsWith(".pdf")
@@ -41,13 +51,15 @@ export default function UploadDialog({
       return;
     }
 
-    setError("");
     setFile(selectedFile);
   }
 
   function handleClose() {
+    if (isLoading) return;
+
     setFile(null);
     setError("");
+    setSuccess("");
 
     if (inputRef.current) {
       inputRef.current.value = "";
@@ -56,9 +68,44 @@ export default function UploadDialog({
     onClose();
   }
 
+  async function handleUpload() {
+    if (!file) return;
+
+    setError("");
+    setSuccess("");
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+      const result = await uploadDocument(formData).unwrap();
+
+      setSuccess(
+        `Successfully uploaded ${result.filename} (${result.total_chunks} chunks).`
+      );
+
+      setFile(null);
+
+      if (inputRef.current) {
+        inputRef.current.value = "";
+      }
+
+      // Close after successful upload.
+      onClose();
+    } catch (err) {
+      console.error("Document upload failed:", err);
+
+      const message =
+        err && typeof err === "object" && "data" in err
+          ? (err.data as { detail?: string })?.detail
+          : undefined;
+
+      setError(message || "Upload failed. Please try again.");
+    }
+  }
+
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/30 p-4">
-
       <div
         className="absolute inset-0"
         onClick={handleClose}
@@ -79,7 +126,8 @@ export default function UploadDialog({
 
           <button
             onClick={handleClose}
-            className="rounded-lg p-2 text-[#777d79] hover:bg-[#f7f7f4]"
+            disabled={isLoading}
+            className="rounded-lg p-2 text-[#777d79] hover:bg-[#f7f7f4] disabled:opacity-40"
             aria-label="Close dialog"
           >
             <X size={18} />
@@ -95,8 +143,10 @@ export default function UploadDialog({
         />
 
         <button
+          type="button"
+          disabled={isLoading}
           onClick={() => inputRef.current?.click()}
-          className="mt-6 flex w-full flex-col items-center justify-center rounded-xl border border-dashed border-[#cbd5e2] bg-[#f8fafc] px-5 py-10 text-center transition hover:border-[#4169a8] hover:bg-[#eef2f8]"
+          className="mt-6 flex w-full flex-col items-center justify-center rounded-xl border border-dashed border-[#cbd5e2] bg-[#f8fafc] px-5 py-10 text-center transition hover:border-[#4169a8] hover:bg-[#eef2f8] disabled:opacity-50"
         >
           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white text-[#4169a8] shadow-sm">
             <Upload size={22} />
@@ -115,6 +165,13 @@ export default function UploadDialog({
           <div className="mt-4 flex items-center gap-2 text-xs text-[#b45d55]">
             <AlertCircle size={15} />
             {error}
+          </div>
+        )}
+
+        {success && (
+          <div className="mt-4 flex items-center gap-2 text-xs text-[#43866b]">
+            <CheckCircle2 size={15} />
+            {success}
           </div>
         )}
 
@@ -147,17 +204,25 @@ export default function UploadDialog({
         <div className="mt-5 flex justify-end gap-2">
           <button
             onClick={handleClose}
-            className="rounded-lg border border-[#e7e8e3] px-4 py-2 text-xs font-medium text-[#626963] hover:bg-[#f7f7f4]"
+            disabled={isLoading}
+            className="rounded-lg border border-[#e7e8e3] px-4 py-2 text-xs font-medium text-[#626963] hover:bg-[#f7f7f4] disabled:opacity-40"
           >
             Close
           </button>
 
           <button
-            disabled={!file}
-            onClick={handleClose}
-            className="rounded-lg bg-[#4169a8] px-4 py-2 text-xs font-medium text-white transition hover:bg-[#34578f] disabled:cursor-not-allowed disabled:opacity-40"
+            disabled={!file || isLoading}
+            onClick={handleUpload}
+            className="flex items-center gap-2 rounded-lg bg-[#4169a8] px-4 py-2 text-xs font-medium text-white transition hover:bg-[#34578f] disabled:cursor-not-allowed disabled:opacity-40"
           >
-            Done
+            {isLoading ? (
+              <>
+                <Loader2 size={14} className="animate-spin" />
+                Uploading...
+              </>
+            ) : (
+              "Upload PDF"
+            )}
           </button>
         </div>
 

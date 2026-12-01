@@ -1,4 +1,3 @@
-
 import {
   Menu,
   PanelRight,
@@ -6,6 +5,8 @@ import {
   FileText,
   ChevronRight,
 } from "lucide-react";
+
+import LogoutButton from "../../components/auth/LogoutButton"
 
 interface AppHeaderProps {
   onMenuClick: () => void;
@@ -71,6 +72,8 @@ export default function AppHeader({
         >
           <PanelRight size={18} />
         </button>
+
+        <LogoutButton />
 
         <button
           className="rounded-lg p-2 text-[#626963] transition hover:bg-[#f7f7f4]"

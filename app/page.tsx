@@ -1,6 +1,11 @@
 
-import WorkspaceLayout from "../src/components/layout/WorkspaceLayout"
+import ProtectedRoute from "../src/components/auth/ProtectedRoute";
+import WorkspaceLayout from "../src/components/layout/WorkspaceLayout";
 
-export default function Home() {
-  return <WorkspaceLayout />;
+export default function HomePage() {
+  return (
+    <ProtectedRoute>
+      <WorkspaceLayout />
+    </ProtectedRoute>
+  );
 }

@@ -7,62 +7,102 @@ import {
   FileText,
   HardDrive,
   Files,
+  Loader2,
+  RefreshCw,
 } from "lucide-react";
 
-import AppSidebar from "../../src/components/layout/AppSidebar"
+import AppSidebar from "../../src/components/layout/AppSidebar";
 import DocumentList from "../../src/components/documents/DocumentList";
 import UploadDialog from "../../src/components/documents/UploadDialog";
 
-import type { Document } from "../../src/types/document"
+import { useRouter } from "next/navigation";
+import { useCreateConversationMutation } from "../../src/store/api/chatApi";
 
-const initialDocuments: Document[] = [
-  {
-    id: 1,
-    filename: "Research Paper.pdf",
-    file_size: "2.4 MB",
-    total_pages: 12,
-    status: "ready",
-    uploaded_at: "Nov 28, 2026",
-  },
-  {
-    id: 2,
-    filename: "Business Strategy.pdf",
-    file_size: "4.8 MB",
-    total_pages: 24,
-    status: "ready",
-    uploaded_at: "Nov 27, 2026",
-  },
-  {
-    id: 3,
-    filename: "Machine Learning.pdf",
-    file_size: "3.1 MB",
-    total_pages: 38,
-    status: "processing",
-    uploaded_at: "Nov 26, 2026",
-  },
-];
+import type { Document } from "../../src/types/document"
+import {
+  useGetDocumentsQuery,
+  useDeleteDocumentMutation,
+} from "../../src/store/api/documentApi"
 
 export default function DocumentsPage() {
-  const [documents, setDocuments] = useState(initialDocuments);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
-  function handleDelete(id: number) {
+  const router = useRouter();
+
+const [
+  createConversation,
+  { isLoading: isCreatingConversation },
+] = useCreateConversationMutation();
+
+const [conversationError, setConversationError] = useState("");
+  
+
+  const {
+    data,
+    isLoading,
+    isError,
+    refetch,
+  } = useGetDocumentsQuery();
+
+  const [deleteDocument, { isLoading: isDeleting }] =
+    useDeleteDocumentMutation();
+
+  // Convert the backend response into the format used by DocumentList.
+  const documents: Document[] = (data?.documents ?? []).map((doc) => ({
+    id: doc.id,
+    filename: doc.filename,
+    file_size: "—",
+    total_pages: doc.total_pages,
+    status: doc.total_chunks > 0 ? "ready" : "processing",
+    uploaded_at: new Date(doc.created_at).toLocaleDateString(),
+  }));
+
+  async function handleDelete(id: number) {
     const confirmed = window.confirm(
       "Are you sure you want to remove this document?"
     );
 
     if (!confirmed) return;
 
-    setDocuments((current) =>
-      current.filter((document) => document.id !== id)
-    );
+    setDeleteError("");
+
+    try {
+      await deleteDocument(id).unwrap();
+    } catch (error) {
+      console.error("Document deletion failed:", error);
+      setDeleteError("Could not delete this document. Please try again.");
+    }
   }
 
-  function handleOpen(id: number) {
-    console.log("Selected document:", id);
-    // Conversation navigation will be implemented next.
+  async function handleOpen(id: number) {
+  if (isCreatingConversation) return;
+
+  setConversationError("");
+
+  try {
+    const conversation = await createConversation({
+      document_id: id,
+    }).unwrap();
+
+    router.push(`/chat/${conversation.id}`);
+  } catch (error) {
+    console.error("Conversation creation failed:", error);
+    setConversationError(
+      "Could not start a conversation. Please try again."
+    );
   }
+}
+
+  const indexedDocuments = documents.filter(
+    (document) => document.status === "ready"
+  ).length;
+
+  const totalPages = documents.reduce(
+    (total, document) => total + document.total_pages,
+    0
+  );
 
   return (
     <div className="flex h-dvh overflow-hidden bg-[#f7f7f4]">
@@ -91,7 +131,6 @@ export default function DocumentsPage() {
 
         {/* Header */}
         <header className="flex h-16 items-center justify-between border-b border-[#e7e8e3] bg-white px-5 sm:px-8">
-
           <div className="flex items-center gap-3">
             <button
               onClick={() => setSidebarOpen(true)}
@@ -145,7 +184,7 @@ export default function DocumentsPage() {
               </div>
 
               <p className="mt-3 text-2xl font-semibold text-[#202522]">
-                {documents.length}
+                {isLoading ? "—" : documents.length}
               </p>
             </div>
 
@@ -158,25 +197,20 @@ export default function DocumentsPage() {
               </div>
 
               <p className="mt-3 text-2xl font-semibold text-[#202522]">
-                {documents.filter((d) => d.status === "ready").length}
+                {isLoading ? "—" : indexedDocuments}
               </p>
             </div>
 
             <div className="rounded-xl border border-[#e7e8e3] bg-white p-4">
               <div className="flex items-center justify-between">
                 <p className="text-xs text-[#777d79]">
-                  Total storage
+                  Total pages
                 </p>
                 <HardDrive size={17} className="text-[#4169a8]" />
               </div>
 
               <p className="mt-3 text-2xl font-semibold text-[#202522]">
-                {documents.reduce((total, doc) => {
-                  return total + Number.parseFloat(doc.file_size);
-                }, 0).toFixed(1)}{" "}
-                <span className="text-sm font-normal text-[#929791]">
-                  MB
-                </span>
+                {isLoading ? "—" : totalPages}
               </p>
             </div>
 
@@ -192,16 +226,65 @@ export default function DocumentsPage() {
                 </h3>
 
                 <p className="mt-1 text-xs text-[#929791]">
-                  {documents.length} documents in your library
+                  {isLoading ? "Loading documents..." : `${documents.length} documents in your library`}
                 </p>
               </div>
             </div>
 
-            <DocumentList
-              documents={documents}
-              onOpen={handleOpen}
-              onDelete={handleDelete}
-            />
+            {isLoading && (
+              <div className="flex items-center justify-center gap-2 rounded-xl border border-[#e7e8e3] bg-white py-14 text-sm text-[#777d79]">
+                <Loader2 size={18} className="animate-spin" />
+                Loading your documents...
+              </div>
+            )}
+
+            {isError && (
+              <div className="rounded-xl border border-red-200 bg-white p-6 text-center">
+                <p className="text-sm text-red-700">
+                  Could not load your documents.
+                </p>
+
+                <button
+                  onClick={() => refetch()}
+                  className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-[#4169a8] hover:underline"
+                >
+                  <RefreshCw size={15} />
+                  Try again
+                </button>
+              </div>
+            )}
+
+            {conversationError && (
+  <p className="mb-3 text-sm text-red-600">
+    {conversationError}
+  </p>
+)}
+
+{isCreatingConversation && (
+  <p className="mb-3 text-xs text-[#777d79]">
+    Creating your conversation...
+  </p>
+)}
+
+            {!isLoading && !isError && (
+              <DocumentList
+                documents={documents}
+                onOpen={handleOpen}
+                onDelete={handleDelete}
+              />
+            )}
+
+            {deleteError && (
+              <p className="mt-3 text-sm text-red-600">
+                {deleteError}
+              </p>
+            )}
+
+            {isDeleting && (
+              <p className="mt-3 text-xs text-[#777d79]">
+                Deleting document...
+              </p>
+            )}
 
           </section>
         </div>

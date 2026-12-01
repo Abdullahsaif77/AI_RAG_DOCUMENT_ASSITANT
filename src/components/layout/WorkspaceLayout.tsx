@@ -13,9 +13,14 @@ import AppSidebar from "./AppSidebar";
 import AppHeader from "./AppHeader";
 import SourcesPanel from "./SourcesPanel";
 
-import MessageList from "../../components/chat/MessageList"
+import MessageList from "../../components/chat/MessageList";
 import ChatInput from "../../components/chat/ChatInput";
-import type { ChatMessage } from "../../types/chat"
+import type { ChatMessage } from "../../types/chat";
+
+import {
+  useGetMessagesQuery,
+  useSendMessageMutation,
+} from "../../store/api/chatApi";
 
 const suggestedQuestions = [
   {
@@ -44,89 +49,76 @@ const suggestedQuestions = [
   },
 ];
 
-const mockResponse: ChatMessage = {
-  id: 2,
-  role: "assistant",
-  content: `## Research Summary
+interface WorkspaceLayoutProps {
+  conversationId: number;
+}
 
-This document explores **important research concepts** and their applications.
-
-### Key findings
-
-1. First important finding.
-2. Second important finding.
-3. Third important finding.
-
-### Important points
-
-- Research methodology
-- Data analysis
-- Final conclusions
-
-> This is an example quotation from the document.
-
-The following table shows an example:
-
-| Topic | Status |
-|---|---|
-| Research | Complete |
-| Analysis | Complete |
-| Conclusion | Pending |`,
-   created_at: new Date().toISOString(),
-  sources: [
-    {
-      document_name: "Research Paper.pdf",
-      page_number: 3,
-      excerpt: "Introduction and research objectives",
-    },
-    {
-      document_name: "Research Paper.pdf",
-      page_number: 7,
-      excerpt: "Research methodology",
-    },
-  ],
-};
-
-export default function WorkspaceLayout() {
+export default function WorkspaceLayout({
+  conversationId,
+}: WorkspaceLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const [input, setInput] = useState("");
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [isGenerating, setIsGenerating] = useState(false);
+
   const [selectedSource, setSelectedSource] = useState<{
-  document_name: string;
-  page_number: number;
-  excerpt: string;
-} | null>(null);
+    document_name: string;
+    page_number: number;
+    excerpt: string;
+  } | null>(null);
 
-  function handleSend(question: string) {
-    if (!question.trim() || isGenerating) return;
+  const {
+    data: serverMessages = [],
+    isLoading: isMessagesLoading,
+    isError: isMessagesError,
+    refetch,
+  } = useGetMessagesQuery(conversationId);
 
-    const userMessage: ChatMessage = {
+  const [sendMessage, { isLoading: isSending }] = useSendMessageMutation();
+
+  const [optimisticMessage, setOptimisticMessage] =
+    useState<ChatMessage | null>(null);
+
+  const [chatError, setChatError] = useState("");
+
+  async function handleSend(question: string) {
+    const content = question.trim();
+
+    if (!content || isSending) return;
+
+    const temporaryMessage: ChatMessage = {
       id: Date.now(),
+      conversation_id: conversationId,
       role: "user",
-      content: question.trim(),
+      content,
       created_at: new Date().toISOString(),
     };
 
-    setMessages((previous) => [...previous, userMessage]);
+    setOptimisticMessage(temporaryMessage);
     setInput("");
-    setIsGenerating(true);
+    setChatError("");
 
-    // Temporary mock response. Replace this with the API call later.
-    window.setTimeout(() => {
-      setMessages((previous) => [
-        ...previous,
-        {
-          ...mockResponse,
-          id: Date.now(),
-          created_at: new Date().toISOString(),
-        },
-      ]);
+    try {
+      await sendMessage({
+        conversationId,
+        body: { content },
+      }).unwrap();
 
-      setIsGenerating(false);
-    }, 1200);
+      await refetch();
+      setOptimisticMessage(null);
+    } catch (error) {
+      console.error("Message sending failed:", error);
+
+      setOptimisticMessage(null);
+      setInput(content);
+      setChatError("Could not send your message. Please try again.");
+    }
   }
+
+  const messages = optimisticMessage
+    ? [...serverMessages, optimisticMessage]
+    : serverMessages;
+
+  const isGenerating = isSending;
 
   return (
     <div className="flex h-dvh overflow-hidden bg-[#f7f7f4]">
@@ -158,7 +150,24 @@ export default function WorkspaceLayout() {
 
         {/* Conversation area */}
         <div className="flex min-h-0 flex-1 flex-col">
-          {messages.length === 0 ? (
+          {isMessagesLoading ? (
+            <div className="flex flex-1 items-center justify-center text-sm text-[#777d79]">
+              Loading conversation...
+            </div>
+          ) : isMessagesError ? (
+            <div className="flex flex-1 flex-col items-center justify-center gap-3">
+              <p className="text-sm text-red-600">
+                Could not load conversation messages.
+              </p>
+
+              <button
+                onClick={() => refetch()}
+                className="text-sm font-medium text-[#4169a8] hover:underline"
+              >
+                Try again
+              </button>
+            </div>
+          ) : messages.length === 0 ? (
             /* Welcome screen */
             <div className="flex-1 overflow-y-auto px-4 py-10 sm:px-8">
               <div className="mx-auto flex min-h-full w-full max-w-[680px] flex-col justify-center">
@@ -220,12 +229,12 @@ export default function WorkspaceLayout() {
           ) : (
             /* Messages */
             <MessageList
-  messages={messages}
-  onSourceClick={(source) => {
-    setSelectedSource(source);
-    setSourcesOpen(true);
-  }}
-/>
+              messages={messages}
+              onSourceClick={(source) => {
+                setSelectedSource(source);
+                setSourcesOpen(true);
+              }}
+            />
           )}
 
           {/* Temporary typing indicator */}
@@ -238,6 +247,12 @@ export default function WorkspaceLayout() {
                 Papertrail is preparing an answer...
               </div>
             </div>
+          )}
+
+          {chatError && (
+            <p className="px-5 pb-2 text-center text-xs text-red-600">
+              {chatError}
+            </p>
           )}
 
           {/* Message composer */}
@@ -264,8 +279,10 @@ export default function WorkspaceLayout() {
           />
 
           <div className="relative z-10 h-full w-full max-w-[340px]">
-            <SourcesPanel selectedSource={selectedSource}
-  onClose={() => setSourcesOpen(false)} />
+            <SourcesPanel
+              selectedSource={selectedSource}
+              onClose={() => setSourcesOpen(false)}
+            />
           </div>
         </div>
       )}

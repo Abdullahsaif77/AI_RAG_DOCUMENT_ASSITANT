@@ -1,9 +1,18 @@
 
 import { baseApi } from "./baseApi";
-import type { DocumentUploadResponse } from "../../types/document";
+
+import type {
+  DocumentListResponse,
+  DocumentUploadResponse,
+} from "../../types/document";
 
 export const documentApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
+    getDocuments: builder.query<DocumentListResponse, void>({
+      query: () => "/upload/get",
+      providesTags: ["Document"],
+    }),
+
     uploadDocument: builder.mutation<
       DocumentUploadResponse,
       FormData
@@ -14,11 +23,6 @@ export const documentApi = baseApi.injectEndpoints({
         body,
       }),
       invalidatesTags: ["Document"],
-    }),
-
-    getDocuments: builder.query<unknown, void>({
-      query: () => "/upload/get",
-      providesTags: ["Document"],
     }),
 
     deleteDocument: builder.mutation<void, number>({
@@ -32,7 +36,7 @@ export const documentApi = baseApi.injectEndpoints({
 });
 
 export const {
-  useUploadDocumentMutation,
   useGetDocumentsQuery,
+  useUploadDocumentMutation,
   useDeleteDocumentMutation,
 } = documentApi;
