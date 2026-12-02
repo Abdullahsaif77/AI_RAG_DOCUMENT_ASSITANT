@@ -4,7 +4,7 @@
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { FileText, User } from "lucide-react";
-import type { ChatMessage } from "../../types/chat"
+import type { ChatMessage, Source } from "../../types/chat";
 
 interface MessageBubbleProps {
   message: ChatMessage;
@@ -12,6 +12,7 @@ interface MessageBubbleProps {
     document_name: string;
     page_number: number;
     excerpt: string;
+    document_id: number;
   }) => void;
 }
 
@@ -22,77 +23,93 @@ export default function MessageBubble({
   const isAssistant = message.role === "assistant";
 
   return (
-    <div className={`flex gap-3 ${isAssistant ? "justify-start" : "justify-end"}`}>
+    <div className={`flex gap-2 ${isAssistant ? "justify-start" : "justify-end"}`}>
       {isAssistant && (
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#eef2f8] text-[#4169a8]">
-          <FileText size={16} />
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-500">
+          <FileText size={14} />
         </div>
       )}
 
       <div className={`min-w-0 ${isAssistant ? "max-w-[720px]" : "max-w-[600px]"}`}>
         <div
-          className={`rounded-2xl px-4 py-3 text-sm leading-7 ${
+          className={`rounded-xl px-3 py-2.5 text-[13px] leading-6 ${
             isAssistant
-              ? "rounded-tl-md border border-[#e7e8e3] bg-white text-[#303632]"
-              : "rounded-tr-md bg-[#4169a8] text-white"
+              ? "rounded-tl-sm border border-slate-200/80 bg-white text-slate-700"
+              : "rounded-tr-sm bg-blue-500 text-white"
           }`}
         >
           {isAssistant ? (
-            <div className="markdown-content">
+            <div className="markdown-content text-[13px] leading-6">
               <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
                 components={{
                   h1: ({ children }) => (
-                    <h1 className="mb-3 mt-5 text-xl font-semibold">{children}</h1>
+                    <h1 className="mb-2 mt-3 text-base font-semibold text-slate-800">
+                      {children}
+                    </h1>
                   ),
                   h2: ({ children }) => (
-                    <h2 className="mb-2 mt-5 text-lg font-semibold">{children}</h2>
+                    <h2 className="mb-2 mt-3 text-[15px] font-semibold text-slate-800">
+                      {children}
+                    </h2>
                   ),
                   h3: ({ children }) => (
-                    <h3 className="mb-2 mt-4 text-base font-semibold">{children}</h3>
+                    <h3 className="mb-1.5 mt-3 text-sm font-semibold text-slate-800">
+                      {children}
+                    </h3>
                   ),
                   p: ({ children }) => (
-                    <p className="mb-3 last:mb-0">{children}</p>
+                    <p className="mb-2 last:mb-0">{children}</p>
                   ),
                   ul: ({ children }) => (
-                    <ul className="mb-3 list-disc space-y-1 pl-5">{children}</ul>
+                    <ul className="mb-2 list-disc space-y-0.5 pl-5">
+                      {children}
+                    </ul>
                   ),
                   ol: ({ children }) => (
-                    <ol className="mb-3 list-decimal space-y-1 pl-5">{children}</ol>
+                    <ol className="mb-2 list-decimal space-y-0.5 pl-5">
+                      {children}
+                    </ol>
                   ),
                   li: ({ children }) => <li>{children}</li>,
                   strong: ({ children }) => (
-                    <strong className="font-semibold text-[#202522]">{children}</strong>
+                    <strong className="font-semibold text-slate-800">
+                      {children}
+                    </strong>
                   ),
                   blockquote: ({ children }) => (
-                    <blockquote className="my-3 border-l-2 border-[#4169a8] pl-3 text-[#777d79]">
+                    <blockquote className="my-2 border-l-2 border-blue-300 pl-3 text-slate-500">
                       {children}
                     </blockquote>
                   ),
                   code: ({ children, className }) => (
-                    <code className={`${className ?? ""} rounded bg-[#f0f1ed] px-1.5 py-0.5 font-mono text-xs text-[#34588f]`}>
+                    <code
+                      className={`${className ?? ""} rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px] text-blue-700`}
+                    >
                       {children}
                     </code>
                   ),
                   pre: ({ children }) => (
-                    <pre className="my-3 overflow-x-auto rounded-lg bg-[#f2f3f0] p-3 text-xs leading-6">
+                    <pre className="my-2 overflow-x-auto rounded-lg bg-slate-100 p-2.5 text-[11px] leading-5 text-slate-700">
                       {children}
                     </pre>
                   ),
                   table: ({ children }) => (
-                    <div className="my-3 overflow-x-auto">
-                      <table className="w-full border-collapse text-left text-xs">
+                    <div className="my-2 overflow-x-auto">
+                      <table className="w-full border-collapse text-left text-[11px]">
                         {children}
                       </table>
                     </div>
                   ),
                   th: ({ children }) => (
-                    <th className="border border-[#e7e8e3] bg-[#f7f7f4] px-3 py-2 font-semibold">
+                    <th className="border border-slate-200 bg-slate-50 px-2 py-1.5 font-semibold text-slate-700">
                       {children}
                     </th>
                   ),
                   td: ({ children }) => (
-                    <td className="border border-[#e7e8e3] px-3 py-2">{children}</td>
+                    <td className="border border-slate-200 px-2 py-1.5">
+                      {children}
+                    </td>
                   ),
                 }}
               >
@@ -105,29 +122,42 @@ export default function MessageBubble({
         </div>
 
         {message.sources && message.sources.length > 0 && (
-          <div className="mt-3">
-            <p className="mb-2 text-xs font-medium text-[#777d79]">
+          <div className="mt-2">
+            <p className="mb-1.5 text-[10px] font-medium text-slate-400">
               Sources used
             </p>
 
-            <div className="flex flex-wrap gap-2">
-              {message.sources.map((source, index) => (
+            <div className="flex flex-wrap gap-1.5">
+              {message.sources.map((source: Source) => (
                 <button
-                  key={`${source.document_name}-${source.page_number}-${index}`}
+                  key={source.source_id}
                   type="button"
-                  onClick={() => onSourceClick?.(source)}
-                  className="flex items-center gap-2 rounded-lg border border-[#e7e8e3] bg-white px-3 py-2 text-xs text-[#626a65] transition hover:border-[#b9c9df] hover:bg-[#f8faff]"
+                  onClick={() =>
+                    onSourceClick?.({
+                      document_name: source.filename || "Uploaded document",
+                      page_number: source.page ?? 1,
+                      excerpt: source.content,
+                      document_id: source.document_id,
+                    })
+                  }
+                  className="flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 py-1.5 text-[10px] text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600"
                 >
-                  <FileText size={13} className="text-[#4169a8]" />
-                  <span>{source.document_name}</span>
-                  <span className="text-[#9a9f9b]">p. {source.page_number}</span>
+                  <FileText size={11} className="text-blue-500" />
+                  <span>Source {source.source_id}</span>
+                  <span className="text-slate-400">
+                    p. {source.page ?? "—"}
+                  </span>
                 </button>
               ))}
             </div>
           </div>
         )}
 
-        <p className={`mt-1.5 text-[11px] text-[#999f9a] ${isAssistant ? "" : "text-right"}`}>
+        <p
+          className={`mt-1 text-[10px] text-slate-400 ${
+            isAssistant ? "" : "text-right"
+          }`}
+        >
           {new Date(message.created_at).toLocaleTimeString([], {
             hour: "2-digit",
             minute: "2-digit",
@@ -136,8 +166,8 @@ export default function MessageBubble({
       </div>
 
       {!isAssistant && (
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#e9eae6] text-[#626a65]">
-          <User size={16} />
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
+          <User size={14} />
         </div>
       )}
     </div>

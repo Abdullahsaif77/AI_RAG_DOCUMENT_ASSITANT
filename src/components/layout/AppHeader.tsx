@@ -1,12 +1,13 @@
+
 import {
   Menu,
   PanelRight,
-  MoreHorizontal,
   FileText,
   ChevronRight,
+  Sparkles,
 } from "lucide-react";
 
-import LogoutButton from "../../components/auth/LogoutButton"
+import LogoutButton from "../../components/auth/LogoutButton";
 
 interface AppHeaderProps {
   onMenuClick: () => void;
@@ -18,70 +19,76 @@ export default function AppHeader({
   onSourcesClick,
 }: AppHeaderProps) {
   return (
-    <header className="flex h-16 shrink-0 items-center justify-between border-b border-[#e7e8e3] bg-white px-4 sm:px-6">
+    <header className="z-20 flex h-[72px] shrink-0 items-center justify-between border-b border-slate-200/80 bg-white px-4 sm:px-6 lg:px-7">
 
-      <div className="flex min-w-0 items-center gap-3">
+      {/* Left: Navigation and document information */}
+      <div className="flex min-w-0 items-center gap-3 sm:gap-4">
 
         <button
           onClick={onMenuClick}
-          className="rounded-lg p-2 text-[#626963] hover:bg-[#f7f7f4] lg:hidden"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-500 transition hover:bg-blue-50 hover:text-blue-500 lg:hidden"
           aria-label="Open navigation"
         >
           <Menu size={20} />
         </button>
 
-        <div className="flex min-w-0 items-center gap-2">
-          <FileText
-            size={18}
-            className="shrink-0 text-[#4169a8]"
-          />
+        {/* Document */}
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-blue-500">
+            <FileText size={19} />
+          </div>
 
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-[#303632]">
+            <h2 className="truncate text-[13px] font-semibold tracking-tight text-slate-800 sm:text-sm">
               Research Paper.pdf
-            </p>
-            <p className="hidden text-[10px] text-[#929791] sm:block">
-              PDF · 12 pages
+            </h2>
+
+            <p className="mt-0.5 text-[11px] text-slate-400">
+              PDF document <span className="mx-1">·</span> 12 pages
             </p>
           </div>
         </div>
 
         <ChevronRight
-          size={15}
-          className="hidden text-[#b0b4ae] sm:block"
+          size={16}
+          className="hidden shrink-0 text-slate-300 sm:block"
         />
 
-        <span className="hidden text-xs text-[#777d79] md:block">
-          New conversation
-        </span>
+        {/* Conversation title */}
+        <div className="hidden min-w-0 items-center gap-2 md:flex">
+          <span className="truncate text-xs font-medium text-slate-500">
+            New conversation
+          </span>
+        </div>
       </div>
 
-      <div className="flex items-center gap-2 sm:gap-3">
+      {/* Right: Status and actions */}
+      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
 
-        <div className="hidden items-center gap-1.5 rounded-full bg-[#edf5ef] px-2.5 py-1 sm:flex">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#43866b]" />
-          <span className="text-[10px] font-medium text-[#43866b]">
+        {/* Indexed status */}
+        <div className="hidden items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50/70 px-3 py-1.5 sm:flex">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+          <span className="text-[10px] font-semibold text-emerald-700">
             Indexed
           </span>
         </div>
 
+        {/* Sources */}
         <button
           onClick={onSourcesClick}
-          className="rounded-lg p-2 text-[#626963] transition hover:bg-[#f7f7f4]"
-          aria-label="Toggle sources panel"
+          className="group flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-slate-500 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600"
+          aria-label="Open sources panel"
         >
-          <PanelRight size={18} />
+          <PanelRight size={17} />
+          <span className="hidden text-xs font-medium sm:inline">
+            Sources
+          </span>
         </button>
 
-        <LogoutButton />
-
-        <button
-          className="rounded-lg p-2 text-[#626963] transition hover:bg-[#f7f7f4]"
-          aria-label="More options"
-        >
-          <MoreHorizontal size={19} />
-        </button>
-
+        {/* Logout */}
+        <div className="flex h-9 items-center justify-center rounded-xl border border-slate-200 px-2 transition hover:border-blue-200 hover:bg-blue-50">
+          <LogoutButton />
+        </div>
       </div>
     </header>
   );

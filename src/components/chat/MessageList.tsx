@@ -9,6 +9,7 @@ interface Source {
   document_name: string;
   page_number: number;
   excerpt: string;
+  document_id: number;
 }
 
 interface MessageListProps {
@@ -27,8 +28,8 @@ export default function MessageList({
   }, [messages]);
 
   return (
-    <div className="flex-1 overflow-y-auto px-5 py-8 sm:px-8">
-      <div className="mx-auto flex w-full max-w-[850px] flex-col gap-7">
+    <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-6">
+      <div className="mx-auto flex w-full max-w-[800px] flex-col gap-5">
         {messages.map((message) => (
           <MessageBubble
             key={message.id}
@@ -36,6 +37,7 @@ export default function MessageList({
             onSourceClick={onSourceClick}
           />
         ))}
+
         <div ref={bottomRef} />
       </div>
     </div>

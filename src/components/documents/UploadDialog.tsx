@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useRef, useState } from "react";
@@ -10,7 +11,7 @@ import {
   Loader2,
 } from "lucide-react";
 
-import { useUploadDocumentMutation } from "../../store/api/documentApi"
+import { useUploadDocumentMutation } from "../../store/api/documentApi";
 
 interface UploadDialogProps {
   open: boolean;
@@ -90,7 +91,6 @@ export default function UploadDialog({
         inputRef.current.value = "";
       }
 
-      // Close after successful upload.
       onClose();
     } catch (err) {
       console.error("Document upload failed:", err);
@@ -105,32 +105,33 @@ export default function UploadDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/30 p-4">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/30 p-3 backdrop-blur-[2px]">
       <div
         className="absolute inset-0"
         onClick={handleClose}
       />
 
-      <div className="relative z-10 w-full max-w-[460px] rounded-2xl border border-[#e7e8e3] bg-white p-6 shadow-xl">
+      <div className="relative z-10 w-full max-w-[400px] rounded-xl border border-slate-200 bg-white p-4 shadow-xl sm:p-5">
 
-        <div className="flex items-start justify-between">
+        {/* Header */}
+        <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-semibold tracking-tight text-[#202522]">
+            <h2 className="text-[15px] font-semibold tracking-tight text-slate-800">
               Upload document
             </h2>
 
-            <p className="mt-1 text-xs text-[#777d79]">
-              Add a PDF to your document workspace.
+            <p className="mt-0.5 text-[11px] text-slate-400">
+              Add a PDF to your workspace.
             </p>
           </div>
 
           <button
             onClick={handleClose}
             disabled={isLoading}
-            className="rounded-lg p-2 text-[#777d79] hover:bg-[#f7f7f4] disabled:opacity-40"
+            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-40"
             aria-label="Close dialog"
           >
-            <X size={18} />
+            <X size={16} />
           </button>
         </div>
 
@@ -142,70 +143,80 @@ export default function UploadDialog({
           className="hidden"
         />
 
+        {/* Upload area */}
         <button
           type="button"
           disabled={isLoading}
           onClick={() => inputRef.current?.click()}
-          className="mt-6 flex w-full flex-col items-center justify-center rounded-xl border border-dashed border-[#cbd5e2] bg-[#f8fafc] px-5 py-10 text-center transition hover:border-[#4169a8] hover:bg-[#eef2f8] disabled:opacity-50"
+          className="mt-4 flex w-full flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50/70 px-4 py-7 text-center transition hover:border-blue-300 hover:bg-blue-50/50 disabled:opacity-50"
         >
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white text-[#4169a8] shadow-sm">
-            <Upload size={22} />
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-blue-500 shadow-sm">
+            <Upload size={17} />
           </div>
 
-          <p className="mt-4 text-sm font-semibold text-[#303632]">
+          <p className="mt-2.5 text-xs font-semibold text-slate-700">
             Choose a PDF file
           </p>
 
-          <p className="mt-1 text-xs text-[#929791]">
+          <p className="mt-1 text-[10px] text-slate-400">
             Select a document from your computer
           </p>
         </button>
 
+        {/* Error */}
         {error && (
-          <div className="mt-4 flex items-center gap-2 text-xs text-[#b45d55]">
-            <AlertCircle size={15} />
+          <div className="mt-3 flex items-start gap-1.5 rounded-lg bg-red-50 px-2.5 py-2 text-[11px] text-red-600">
+            <AlertCircle size={13} className="mt-0.5 shrink-0" />
             {error}
           </div>
         )}
 
+        {/* Success */}
         {success && (
-          <div className="mt-4 flex items-center gap-2 text-xs text-[#43866b]">
-            <CheckCircle2 size={15} />
+          <div className="mt-3 flex items-start gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-2 text-[11px] text-emerald-700">
+            <CheckCircle2 size={13} className="mt-0.5 shrink-0" />
             {success}
           </div>
         )}
 
+        {/* Selected file */}
         {file && (
-          <div className="mt-4 flex items-center gap-3 rounded-lg border border-[#e7e8e3] p-3">
-            <FileText size={22} className="text-[#4169a8]" />
+          <div className="mt-3 flex items-center gap-2.5 rounded-lg border border-slate-200 px-2.5 py-2">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-500">
+              <FileText size={15} />
+            </div>
 
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold text-[#303632]">
+              <p className="truncate text-[11px] font-semibold text-slate-700">
                 {file.name}
               </p>
 
-              <p className="mt-1 text-[10px] text-[#929791]">
+              <p className="mt-0.5 text-[10px] text-slate-400">
                 {(file.size / (1024 * 1024)).toFixed(2)} MB
               </p>
             </div>
 
-            <CheckCircle2 size={17} className="text-[#43866b]" />
+            <CheckCircle2 size={15} className="shrink-0 text-emerald-500" />
           </div>
         )}
 
-        <div className="mt-5 rounded-lg bg-[#f7f7f4] p-3">
-          <p className="text-[11px] leading-5 text-[#777d79]">
-            <strong className="text-[#303632]">Supported format:</strong>{" "}
-            PDF. Your document will be processed and indexed before
-            you can start asking questions.
+        {/* Information */}
+        <div className="mt-3 rounded-lg bg-slate-50 px-3 py-2">
+          <p className="text-[10px] leading-4 text-slate-500">
+            <strong className="font-semibold text-slate-700">
+              Supported format:
+            </strong>{" "}
+            PDF. Your document will be processed and indexed before you can
+            start asking questions.
           </p>
         </div>
 
-        <div className="mt-5 flex justify-end gap-2">
+        {/* Actions */}
+        <div className="mt-4 flex justify-end gap-2">
           <button
             onClick={handleClose}
             disabled={isLoading}
-            className="rounded-lg border border-[#e7e8e3] px-4 py-2 text-xs font-medium text-[#626963] hover:bg-[#f7f7f4] disabled:opacity-40"
+            className="rounded-lg border border-slate-200 px-3 py-1.5 text-[11px] font-medium text-slate-600 transition hover:bg-slate-50 disabled:opacity-40"
           >
             Close
           </button>
@@ -213,19 +224,21 @@ export default function UploadDialog({
           <button
             disabled={!file || isLoading}
             onClick={handleUpload}
-            className="flex items-center gap-2 rounded-lg bg-[#4169a8] px-4 py-2 text-xs font-medium text-white transition hover:bg-[#34578f] disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex items-center gap-1.5 rounded-lg bg-blue-500 px-3 py-1.5 text-[11px] font-medium text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {isLoading ? (
               <>
-                <Loader2 size={14} className="animate-spin" />
+                <Loader2 size={12} className="animate-spin" />
                 Uploading...
               </>
             ) : (
-              "Upload PDF"
+              <>
+                <Upload size={12} />
+                Upload PDF
+              </>
             )}
           </button>
         </div>
-
       </div>
     </div>
   );
